@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07110e">
+<meta name="description" content="拖动星光圣诞树，点亮冬夜，收下一张圣诞祝福。">
+<meta property="og:title" content="冬夜星愿 · Merry Christmas">
+<meta property="og:description" content="一棵可以旋转和点亮的星光圣诞树。">
+<title>冬夜星愿 · Merry Christmas</title>
+<style>
+:root{color-scheme:dark;--gold:#e9c98c;--cream:#fff0ce;--ink:#07110e}
+*{box-sizing:border-box}
+body{margin:0;background:#07110e;color:var(--cream);font:15px system-ui,-apple-system,"PingFang SC",sans-serif}
+.card{height:100vh;height:100svh;min-height:530px;position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto;align-items:center;text-align:center;background:radial-gradient(ellipse at 50% 56%,#173328 0%,#101f19 28%,#091510 54%,#060e0b 83%)}
+.card:before,.card:after{content:"";position:absolute;inset:18px;pointer-events:none;z-index:2;border:1px solid #e6bd7438}
+.card:after{inset:23px;border-color:#e6bd7415}
+.edge{position:absolute;z-index:3;pointer-events:none;width:22px;height:22px;border:1px solid #e4bc72a1}
+.tl{top:18px;left:18px;border-right:0;border-bottom:0}.tr{top:18px;right:18px;border-left:0;border-bottom:0}
+.bl{bottom:18px;left:18px;border-right:0;border-top:0}.br{bottom:18px;right:18px;border-left:0;border-top:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#sky{pointer-events:none}
+header{grid-row:1;z-index:1;position:relative;padding:clamp(36px,6.1vh,69px) 15px 0;pointer-events:none}
+.crest{display:flex;align-items:center;justify-content:center;gap:12px;color:#f1d28c;font-size:15px;margin-bottom:7px}
+.crest:before,.crest:after{content:"";width:35px;height:1px;background:linear-gradient(90deg,transparent,#e8bd708a)}
+.crest:after{transform:scaleX(-1)}
+h1{font:400 clamp(48px,8.4vw,89px)/.79 Georgia,"Times New Roman",serif;letter-spacing:-.084em;margin:0;text-shadow:0 2px 35px #edd79b33}
+h1 em{display:block;font-weight:400;letter-spacing:-.066em;color:#f1cf90;font-size:.79em;line-height:1.03;margin-left:.02em}
+.subtitle{font-size:13px;letter-spacing:.4em;color:#e0c48e;margin:10px 0 0;text-indent:.4em}
+.scene{grid-row:2;align-self:stretch;position:relative;width:min(100%,570px);margin:0 auto;touch-action:pan-y;cursor:grab;-webkit-tap-highlight-color:transparent}
+.scene:active{cursor:grabbing}
+.scene:focus-visible{outline:1px solid var(--gold);outline-offset:-5px}
+.actions{grid-row:3;position:relative;z-index:1;padding:0 14px calc(max(33px,env(safe-area-inset-bottom)) + 6px)}
+.hint{margin:0 0 13px;color:#dac69c;font-size:12px;letter-spacing:.095em}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wish,.close{min-height:44px;padding:8px 23px;border-radius:999px;border:1px solid #ccaa64aa;background:linear-gradient(135deg,#3a3424,#1b241a 70%);box-shadow:0 4px 24px #0005,inset 0 1px #fff1;color:#ffebbd;letter-spacing:.13em}
+.wish{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.wish span{font-size:15px;color:#f4d394}
+button:focus-visible{outline:2px solid #ffeab6;outline-offset:3px}
+.overlay[hidden]{display:none}
+.overlay{position:fixed;z-index:4;inset:0;background:#030907cb;display:grid;place-items:center;padding:26px;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.message{width:min(100%,420px);padding:40px 22px 30px;text-align:center;background:radial-gradient(ellipse at top,#273a29,#0d1914 75%);border:1px solid #c69d56b0;outline:1px solid #c69d5638;outline-offset:-7px;box-shadow:0 28px 85px #0009;animation:appear .38s ease both}
+.message .ornament{color:#f8df99;font-size:32px;text-shadow:0 0 24px #f8c667}
+.message h2{font:italic 38px Georgia,serif;color:#ffedc1;margin:12px 0 21px}
+.message p{color:#efe2c6;font-size:15px;line-height:2.1;margin:0 0 25px;letter-spacing:.08em}
+@keyframes appear{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){.card:before,.edge{inset:auto}.card:before{inset:11px}.card:after{inset:15px}.tl{top:11px;left:11px}.tr{top:11px;right:11px}.bl{bottom:11px;left:11px}.br{bottom:11px;right:11px}.edge{width:16px;height:16px}}
+@media(max-height:680px){header{padding-top:27px}h1{font-size:48px}.subtitle{margin-top:6px}.actions{padding-bottom:26px}.hint{margin-bottom:6px}}
+@media(prefers-reduced-motion:reduce){.message{animation:none}}
+</style>
+</head>
+<body>
+<main class="card" id="card">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <i class="edge tl" aria-hidden="true"></i><i class="edge tr" aria-hidden="true"></i>
+  <i class="edge bl" aria-hidden="true"></i><i class="edge br" aria-hidden="true"></i>
+  <header>
+    <div class="crest" aria-hidden="true">✧</div>
+    <h1>Merry <em>Christmas</em></h1>
+    <p class="subtitle">冬夜星愿</p>
+  </header>
+  <div class="scene" role="button" tabindex="0" aria-label="让星光散开或重新聚合" aria-pressed="false" aria-describedby="hint">
+    <canvas id="tree" aria-hidden="true"></canvas>
+  </div>
+  <div class="actions">
+    <p class="hint" id="hint">拖动旋转 · 轻点释放星光</p>
+    <button class="wish" type="button" aria-haspopup="dialog"><span aria-hidden="true">✦</span> 打开圣诞祝福</button>
+  </div>
+</main>
+<div class="overlay" id="wish" hidden>
+  <section class="message" role="dialog" aria-modal="true" aria-labelledby="wish-title">
+    <div class="ornament" aria-hidden="true">✦</div>
+    <h2 id="wish-title">Merry Christmas</h2>
+    <p>愿这个冬天，有灯为你亮着，<br>有想见的人，也有想去的地方。<br>圣诞快乐。</p>
+    <button class="close" type="button">回到星光里</button>
+  </section>
+</div>
+<script>
+(() => {
+  'use strict';
+  const card = document.querySelector('#card');
+  const scene = document.querySelector('.scene');
+  const tree = document.querySelector('#tree');
+  const sky = document.querySelector('#sky');
+  const wish = document.querySelector('#wish');
+  const opener = document.querySelector('.wish');
+  const closer = document.querySelector('.close');
+  const paint = tree.getContext('2d');
+  const background = sky.getContext('2d');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const TAU = Math.PI * 2;
+  let seed = 215062;
+  function random() {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  const palette = ['#416c52','#689071','#a2bc89','#ead696','#ffd98a','#fef3c2','#b66d54','#daa477'];
+  const points = [];
+  const compact = matchMedia('(pointer:coarse)').matches;
+  function add(angle, radius, y, size, color, alpha, kind = 0) {
+    const drift = random() ** .65;
+    points.push({
+      x: Math.cos(angle) * radius, y, z: Math.sin(angle) * radius, size, color, alpha, kind,
+      phase: random() * TAU, spin: random() * TAU,
+      dx: Math.cos(angle + .58) * (44 + drift * 129),
+      dy: (random() - .5) * 262, dz: Math.sin(angle + .58) * (46 + drift * 135)
+    });
+  }
+  function shape(h) {
+    const bough = .85 + .15 * Math.cos(h * TAU * 7 - .8);
+    return (3 + 115 * h ** .94) * bough;
+  }
+  for (let i = 0; i < (compact ? 2900 : 4000); i++) {
+    const h = random();
+    const angle = random() * TAU;
+    const tips = .91 + .09 * Math.cos(angle * 9 + h * 18);
+    const radius = shape(h) * tips * (.34 + .66 * random() ** .33);
+    const color = random() < .19 ? 3 : Math.floor(random() ** 1.5 * 3);
+    add(angle, radius, -148 + h * 289 + (random() - .5) * 7, .45 + random() ** 2 * 1.15, color, .25 + random() * .5);
+  }
+  for (let i = 0; i < 660; i++) {
+    const h = i / 660;
+    const angle = h * TAU * 5.15;
+    const radius = (4 + 115 * h ** .99) * (1.008 + random() * .075);
+    add(angle, radius, -144 + h * 287 + (random() - .5) * 5, .65 + random() * 1.04, random() < .51 ? 4 : 5, .52 + random() * .46, i % 8 === 0 ? 1 : 0);
+  }
+  for (let i = 0; i < 108; i++) {
+    const h = .10 + random() * .87;
+    add(random() * TAU, shape(h) * (1.09 + random() * .04), -147 + h * 285, .82 + random() ** 2 * 2.75, [4, 5, 6, 7][Math.floor(random() * 4)], .88, i % 12 === 0 ? 3 : 2);
+  }
+  for (let i = 0; i < 95; i++) {
+    add(random() * TAU, 4 + random() * 8, 137 + random() * 22, .63 + random() * .85, 7, .45);
+  }
+
+  function sprite(color, softness) {
+    const stamp = document.createElement('canvas');
+    stamp.width = stamp.height = 48;
+    const p = stamp.getContext('2d');
+    const glow = p.createRadialGradient(24, 24, 0, 24, 24, 24);
+    if (softness) {
+      glow.addColorStop(0, color);
+      glow.addColorStop(.12, color);
+      glow.addColorStop(.32, color + '65');
+      glow.addColorStop(1, color + '00');
+    } else {
+      glow.addColorStop(0, color);
+      glow.addColorStop(.54, color);
+      glow.addColorStop(1, color + '00');
+    }
+    p.fillStyle = glow;
+    p.fillRect(0, 0, 48, 48);
+    return stamp;
+  }
+  const dots = palette.map(color => sprite(color, false));
+  const halos = palette.map(color => sprite(color, true));
+  const snow = Array.from({length: 114}, () => ({
+    x: random(), y: random(), size: .38 + random() ** 2 * 1.9,
+    speed: .01 + random() * .034, phase: random() * TAU
+  }));
+  const stars = [[.17,.23,7],[.79,.30,9],[.11,.57,5],[.86,.57,7],[.22,.72,5],[.74,.78,6],[.30,.38,5],[.66,.21,5]];
+  let width, height, skyWidth, skyHeight, scale, dpr;
+  let angle = -.55, targetAngle = angle, burst = 0, spread = 0, pulse = 0;
+  let pointer, timer, frame, last;
+  let time = 0;
+  const order = points.map(point => ({point, depth: 0, x: 0, y: 0, perspective: 1}));
+
+  function resize() {
+    dpr = Math.min(2, devicePixelRatio || 1);
+    const box = scene.getBoundingClientRect();
+    width = box.width;
+    height = box.height;
+    skyWidth = card.clientWidth;
+    skyHeight = card.clientHeight;
+    tree.width = Math.round(width * dpr);
+    tree.height = Math.round(height * dpr);
+    sky.width = Math.round(skyWidth * dpr);
+    sky.height = Math.round(skyHeight * dpr);
+    scale = Math.min(width / 309, height / 396, 1.72);
+    queue();
+  }
+  function sparkle(context, x, y, r, opacity, color = '#ffebba') {
+    context.globalAlpha = opacity;
+    context.fillStyle = color;
+    context.beginPath();
+    context.moveTo(x, y - r);
+    context.quadraticCurveTo(x + r * .12, y - r * .12, x + r * .76, y);
+    context.quadraticCurveTo(x + r * .12, y + r * .12, x, y + r);
+    context.quadraticCurveTo(x - r * .12, y + r * .12, x - r * .76, y);
+    context.quadraticCurveTo(x - r * .12, y - r * .12, x, y - r);
+    context.fill();
+  }
+  function renderSky() {
+    background.setTransform(dpr, 0, 0, dpr, 0, 0);
+    background.clearRect(0, 0, skyWidth, skyHeight);
+    for (const flake of snow) {
+      const x = flake.x * skyWidth + Math.sin(time * .42 + flake.phase) * 18;
+      const y = ((flake.y + time * flake.speed) % 1) * skyHeight;
+      background.globalAlpha = .16 + .31 * (.5 + .5 * Math.sin(flake.phase + time * .92));
+      const size = flake.size * 2.4;
+      background.drawImage(dots[3], x - size / 2, y - size / 2, size, size);
+    }
+    for (const [x, y, size] of stars) {
+      sparkle(background, x * skyWidth, y * skyHeight, size, .3 + .24 * (.5 + .5 * Math.sin(time * 1.4 + x * 70)));
+    }
+  }
+  function renderTree() {
+    paint.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paint.clearRect(0, 0, width, height);
+    paint.translate(width / 2, height / 2 + 18 * scale);
+    paint.scale(scale, scale);
+    paint.globalAlpha = 1;
+    paint.save();
+    paint.translate(0, 163);
+    paint.scale(1, .17);
+    const foot = paint.createRadialGradient(0, 0, 9, 0, 0, 128);
+    foot.addColorStop(0, '#b38e414b');
+    foot.addColorStop(.45, '#c6a45a26');
+    foot.addColorStop(1, '#c1a05800');
+    paint.fillStyle = foot;
+    paint.fillRect(-128,-128,256,256);
+    paint.restore();
+    const cosine = Math.cos(angle), sine = Math.sin(angle);
+    for (const entry of order) {
+      const {point} = entry;
+      const x = point.x + point.dx * burst;
+      const z = point.z + point.dz * burst;
+      entry.depth = z * cosine - x * sine;
+      entry.perspective = 445 / (445 - entry.depth);
+      entry.x = (x * cosine + z * sine) * entry.perspective;
+      entry.y = (point.y + point.dy * burst) * entry.perspective + entry.depth * .235;
+    }
+    order.sort((a, b) => a.depth - b.depth);
+    for (const {point, depth, x, y, perspective} of order) {
+      const twinkle = .80 + .20 * Math.sin(time * 2.1 + point.phase);
+      const alpha = point.alpha * twinkle * Math.min(1, .86 + depth * .0022);
+      const r = point.size * perspective;
+      if (point.kind) {
+        paint.globalAlpha = alpha * .53;
+        paint.drawImage(halos[point.color], x - r * 4, y - r * 4, r * 8, r * 8);
+      }
+      paint.globalAlpha = alpha;
+      paint.drawImage(dots[point.color], x - r, y - r, r * 2, r * 2);
+      if (point.kind === 3) {
+        sparkle(paint, x, y, r * (1.75 + twinkle), alpha * .8, palette[point.color]);
+      }
+    }
+    if (pulse > .01) {
+      paint.globalAlpha = pulse * (1 - pulse) * .73;
+      paint.strokeStyle = '#f7d994';
+      paint.lineWidth = 1.1;
+      paint.beginPath();
+      const radius = 29 + (1 - pulse) * 147;
+      paint.ellipse(0, 12, radius, radius * .38, -.38, 0, TAU);
+      paint.stroke();
+    }
+    paint.save();
+    paint.translate(0, -165 - burst * 8);
+    const shine = .85 + .15 * Math.sin(time * 2.3);
+    paint.globalAlpha = shine;
+    paint.drawImage(halos[4], -55,-55,110,110);
+    paint.globalCompositeOperation = 'screen';
+    sparkle(paint, 0, 0, 30, shine * .58, '#ebad58');
+    paint.rotate(Math.PI / 4);
+    sparkle(paint, 0, 0, 12, shine * .86, '#ffdb91');
+    paint.rotate(-Math.PI / 4);
+    sparkle(paint, 0, 0, 19, 1, '#fff1bc');
+    sparkle(paint, 0, 0, 9, 1, '#fff9df');
+    paint.restore();
+  }
+  function queue() {
+    if (frame === undefined && !document.hidden) frame = requestAnimationFrame(tick);
+  }
+  function tick(now) {
+    frame = undefined;
+    const delta = last === undefined ? 0 : Math.min((now - last) / 1000, .05);
+    last = now;
+    if (reducedMotion.matches) {
+      angle = targetAngle;
+      burst = spread;
+      pulse = 0;
+    } else {
+      time += delta;
+      if (!pointer) targetAngle += delta * .18;
+      angle += (targetAngle - angle) * (1 - Math.exp(-delta * 11));
+      burst += (spread - burst) * (1 - Math.exp(-delta * 3.8));
+      pulse = Math.max(0, pulse - delta * .83);
+    }
+    renderSky();
+    renderTree();
+    if (!reducedMotion.matches) queue();
+  }
+  function setSpread(active) {
+    clearTimeout(timer);
+    spread = active ? 1 : 0;
+    scene.setAttribute('aria-pressed', String(active));
+    if (active) {
+      pulse = 1;
+      timer = setTimeout(() => setSpread(false), 4800);
+    }
+    queue();
+  }
+  scene.addEventListener('pointerdown', event => {
+    if (pointer || event.button !== 0) return;
+    pointer = {id: event.pointerId, start: event.clientX, y: event.clientY, angle: targetAngle, moved: false};
+    scene.setPointerCapture(event.pointerId);
+  });
+  scene.addEventListener('pointermove', event => {
+    if (pointer?.id !== event.pointerId) return;
+    const dx = event.clientX - pointer.start;
+    if (Math.hypot(dx, event.clientY - pointer.y) < 7 && !pointer.moved) return;
+    pointer.moved = true;
+    targetAngle = pointer.angle + dx * .015;
+    queue();
+  });
+  scene.addEventListener('pointerup', event => {
+    if (pointer?.id !== event.pointerId) return;
+    if (!pointer.moved) setSpread(!spread);
+    pointer = undefined;
+  });
+  scene.addEventListener('lostpointercapture', event => {
+    if (pointer?.id === event.pointerId) pointer = undefined;
+  });
+  scene.addEventListener('keydown', event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      if (!event.repeat) setSpread(!spread);
+    }
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      event.preventDefault();
+      targetAngle += event.key === 'ArrowRight' ? .24 : -.24;
+      queue();
+    }
+  });
+  function showWish(open) {
+    wish.hidden = !open;
+    card.inert = open;
+    if (open) closer.focus();
+    else opener.focus();
+  }
+  opener.addEventListener('click', () => showWish(true));
+  closer.addEventListener('click', () => showWish(false));
+  wish.addEventListener('click', event => { if (event.target === wish) showWish(false); });
+  wish.addEventListener('keydown', event => {
+    if (event.key === 'Escape') showWish(false);
+    if (event.key === 'Tab') event.preventDefault();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && frame !== undefined) {
+      cancelAnimationFrame(frame);
+      frame = undefined;
+    }
+    last = undefined;
+    queue();
+  });
+  if (reducedMotion.addEventListener) reducedMotion.addEventListener('change', queue);
+  if ('ResizeObserver' in window) new ResizeObserver(resize).observe(card);
+  window.addEventListener('resize', resize);
+  resize();
+})();
+</script>
+</body>
+</html>
